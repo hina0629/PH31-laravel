@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    container_name: ph31-laravel
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    ports:
+      - "8000:8000" # Laravel 開発サーバー (php artisan serve)
+      - "5173:5173" # Vite 開発サーバー (npm run dev / composer dev)
+    environment:
+      - SERVER_HOST=0.0.0.0
+    tty: true
+    stdin_open: true
+    command: sleep infinity
