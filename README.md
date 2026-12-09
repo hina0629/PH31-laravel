@@ -1,6 +1,6 @@
 # Laravel 開発環境（Docker）
 
-`PH31/laravel` 用の独立した Docker 環境です（PHP 8.4 / Composer 2 / SQLite / Node.js 22）。
+`PH31/laravel` 用の独立した Docker 環境です（PHP 8.5 / Composer 2 / SQLite / Node.js 22）。
 
 ## 1. コンテナの起動・停止
 
