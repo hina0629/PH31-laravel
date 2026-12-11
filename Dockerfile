@@ -1,4 +1,4 @@
-FROM php:8.5-cli
+FROM php:8.5-fpm
 
 # システムパッケージと Node.js (22.x) のインストール
 RUN apt-get update && apt-get install -y \
@@ -32,4 +32,14 @@ RUN apt-get update && apt-get install -y \
 # Composer のインストール
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-WORKDIR /workspace
+# 作業用ユーザー dev の作成
+ARG UID=1000
+ARG GID=1000
+RUN groupadd -g ${GID} dev \
+    && useradd -u ${UID} -g dev -m -s /bin/bash dev \
+    && mkdir -p /var/www/html \
+    && chown -R dev:dev /var/www/html
+
+WORKDIR /var/www/html
+
+USER dev

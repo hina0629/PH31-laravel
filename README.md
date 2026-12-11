@@ -1,74 +1,104 @@
 # Laravel 開発環境（Docker）
 
-`PH31/laravel` 用の独立した Docker 環境です（PHP 8.5 / Composer 2 / SQLite / Node.js 22）。
+`docs/04_laravel_project.pdf` の Docker 構成に合わせた、`PH31/laravel` 用の開発環境です。
+
+## コンテナ構成
+
+| サービス | イメージ / ベース | 役割 | ポート |
+| :--- | :--- | :--- | :--- |
+| `web` | `nginx:alpine` | Web サーバー（常時起動して Laravel を公開） | `8000` → `80` |
+| `app` | `php:8.5-fpm`（Composer 2 / SQLite / Node.js 22） | Laravel（PHP）の実行・コマンド作業用（ユーザー: `dev`） | `9000`（内部） |
+| `node` | `node:22-alpine` | Vite 開発サーバー（CSS / JS ビルド用・必要なときだけ起動） | `5173` → `5173` |
+
+- パソコン上の `backend-laravel/` フォルダが、各コンテナの `/var/www/html` にマウントされます。
+- **`docker compose` コマンドはホスト（パソコン）のターミナル**、**`php` / `composer` / `npm` コマンドは `app` コンテナ内**で実行します。
+
+---
 
 ## 1. コンテナの起動・停止
 
-> ⚠️ 以前の `PH31/docker-compose.yml` が起動中だとポート `8000` が競合するので、先に `PH31/` で `docker compose down` しておいてください。
+> ⚠️ 以前のコンテナや `PH31/docker-compose.yml` がポート `8000` を使っている場合は、先に停止（`docker compose down`）してください。
 
 ```bash
-cd laravel
-
 # 初回（または Dockerfile 変更時）はビルド付きで起動
 docker compose up -d --build
 
 # 2回目以降の起動
 docker compose up -d
 
-# 停止
-docker compose down
+# 起動状態の確認
+docker compose ps
+
+# 停止（node コンテナも含めて停止）
+docker compose --profile node down
 ```
 
-## 2. コンテナに入って作業する
+起動後、ブラウザで <http://localhost:8000> を開くと Laravel の画面が表示されます。  
+**`web` コンテナ（Nginx）が常時動いているため、`php artisan serve` は不要です。**
 
-コマンドはすべてコンテナ内で実行します。
+---
+
+## 2. `app` コンテナに入って作業する（`php` / `artisan` / `composer` / `npm`）
+
+ホストのターミナルで `app` コンテナに入ります。
 
 ```bash
 docker compose exec app bash
 ```
 
-コンテナ内で環境確認：
+プロンプトが `dev@xxxxxxxxxxxx:/var/www/html$` に変わればコンテナ内です。  
+すでに `backend-laravel/` の中（`/var/www/html`）にいるので、そのままコマンドを実行できます。
 
 ```bash
+# 環境確認
 php -v
+php artisan -V
 composer -V
 node -v
+
+# よく使うコマンド例
+php artisan migrate
+php artisan make:controller RecipeController
+npm install
 ```
 
-## 3. プロジェクト作成（03_laravel_project.pdf の手順）
+（コンテナから抜けるときは `exit`）
 
-コンテナ内（`/workspace`）で実行します：
+---
+
+## 3. Vite（Tailwind CSS / JS）を使う場合
+
+Docker 環境では `php artisan dev` の代わりに、ホストのターミナルから **`node` コンテナ** を起動します。
 
 ```bash
-# Laravel プロジェクト作成
-composer create-project laravel/laravel backend-laravel
+# Vite 開発サーバーを起動（node_modules が未インストールなら自動で npm install も実行）
+docker compose up -d node
 
-# 作成したフォルダへ移動
-cd backend-laravel
+# 停止
+docker compose stop node
 
-# バージョン確認
-php artisan -V
-
-# アプリケーションキー生成（確認用）
-php artisan key:generate
+# デザインが反映されないときの再起動
+docker compose restart node
 ```
 
-## 4. 開発サーバーの起動
+---
 
-### `php artisan serve` だけ使う場合
-`docker-compose.yml` で `SERVER_HOST=0.0.0.0` を設定済みなので、PDF 通りそのまま実行できます。
+## 4. （参考）プロジェクトを新規作成する手順
+
+`backend-laravel/` が空の状態から作り直す場合は、`app` コンテナ内（`/var/www/html`）で以下を実行します。
 
 ```bash
-php artisan serve
+composer create-project laravel/laravel .
+npm install
 ```
 
-（※もし `127.0.0.1` で起動してしまった場合は `php artisan serve --host=0.0.0.0 --port=8000` を使用してください）
+---
 
-ブラウザで <http://localhost:8000> を開くと Laravel のトップ画面が表示されます。停止は `Ctrl + C`。
+## トラブルシューティング
 
-### `composer dev` / `php artisan dev` を使う場合
-フロントエンド（Vite）も同時に起動する場合、Vite をコンテナ外から見えるように `vite.config.js` の `server` に `host: true` を設定しておくと安定します。
-
-```bash
-composer dev
-```
+| 症状 | 確認・対処 |
+| :--- | :--- |
+| `Unable to locate file in Vite manifest` | ホスト側で `docker compose up -d node` を実行 |
+| デザインが崩れている / CSS が反映されない | ホスト側で `docker compose restart node` を実行 |
+| `php: command not found` | `docker compose exec app bash` で `app` コンテナに入っているか確認（プロンプトが `dev@...` か） |
+| ポート `8000` が使用中 | 古いコンテナやローカルの `php artisan serve` が起動していないか確認し、`docker compose down` で停止 |
