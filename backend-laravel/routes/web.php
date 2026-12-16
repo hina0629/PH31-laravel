@@ -1,14 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\HomeControllers;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// ルーティングはとりあえずコントローラーとアクションを作って文字を返す
+Route::get('/', [HomeControllers::class, 'index']);
 
-Route::get('/about', function () {
-    return "このページについて";
-});
+Route::get('/about', [HomeControllers::class, 'about']);
 
 Route::get('/admin/recipes', function () {
     return "管理者用レシピページ";
