@@ -12,7 +12,7 @@ class RecipeController extends Controller
      */
     public function index()
     {
-        //
+        return "管理者用レシピページ";
     }
 
     /**
@@ -36,7 +36,7 @@ class RecipeController extends Controller
      */
     public function show(string $id)
     {
-        //
+        return "管理者用レシピ詳細ページ： id {$id}";
     }
 
     /**
